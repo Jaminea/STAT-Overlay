@@ -19,7 +19,6 @@ from tkinter import ttk, filedialog
 from datetime import datetime
 import ctypes
 
-
 # ─── Hide Win32 console ───────────────────────────────────────────────────────
 if sys.platform == "win32":
     try:

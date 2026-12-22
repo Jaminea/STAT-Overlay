@@ -5,7 +5,7 @@ import json
 
 import urllib.parse
 
-PIKA_API_KEY = ""  # Paste your PikaNetwork API key here.
+from main import PIKA_API_KEY
 
 
 def fetch_player_stats(username):

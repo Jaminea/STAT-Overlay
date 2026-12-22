@@ -40,7 +40,7 @@ If it does not find the right log, use the `...` button in the app to choose `la
 ## Using the app
 
 1. Link your Discord in-game with `/linkaccount`, then obtain an API key with `/apikey`.
-2. Paste the key into `PIKA_API_KEY = ""` in `main.py` (or the corresponding placeholder in the API helper scripts).
+2. Paste the key into `PIKA_API_KEY = ""` in `main.py`. The API helper scripts use this shared value.
 3. Start Minecraft and open PikaNetwork.
 4. Open Zoopy BW Overlay.
 5. Check that the log path is correct.
