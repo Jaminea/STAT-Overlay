@@ -6,13 +6,14 @@
 ╚══════════════════════════════════════════════════════════════╝
 
 API endpoints used:
-  GET /api/profile/{user}                              → rank, guild
-  GET /api/profile/{user}/leaderboard?type=bedwars…   → all BW stats
+  GET /api/profile/{user}                              -> rank, guild
+  GET /api/profile/{user}/leaderboard?type=bedwars…   -> all BW stats
 """
 
 # ─── stdlib only — no pip required ───────────────────────────────────────────
 import os, sys, re, time, json, csv, queue, threading, webbrowser, io
 import http.client
+import urllib.parse
 import tkinter as tk
 from tkinter import ttk, filedialog
 from datetime import datetime
@@ -61,6 +62,7 @@ TIERS = [
 #  CONSTANTS
 # ══════════════════════════════════════════════════════════════════════════════
 API_HOST         = "stats.pika-network.net"
+PIKA_API_KEY     = ""  # Paste your PikaNetwork API key here.
 MAX_THREADS      = 10
 MAX_RETRIES      = 3
 RETRY_BASE       = 1.5   # seconds
@@ -114,34 +116,46 @@ _RE_COMMAND = re.compile(
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _get(path: str) -> tuple:
-    """Single HTTPS GET. Returns (http_status: int, body: dict|None)."""
+    """Single HTTPS GET. Returns (http_status: int, body: dict|None, retry_after: float)."""
     try:
         conn = http.client.HTTPSConnection(API_HOST, timeout=9)
-        conn.request("GET", path, headers={"Accept": "application/json", "User-Agent": "PikaSniperV2"})
-        res  = conn.getresponse()
+        headers = {
+            "Accept": "application/json",
+            "User-Agent": "PikaSniperV2",
+            "X-Api-Key": PIKA_API_KEY,
+        }
+        conn.request("GET", path, headers=headers)
+        res = conn.getresponse()
         code = res.status
-        raw  = res.read().decode("utf-8", errors="replace").strip()
+        raw = res.read().decode("utf-8", errors="replace").strip()
+        retry_after = 0
+        try:
+            retry_after = float(res.getheader("Retry-After") or 0)
+        except (TypeError, ValueError):
+            retry_after = 0
         conn.close()
         if code == 200 and raw:
             try:
-                return code, json.loads(raw)
+                return code, json.loads(raw), retry_after
             except json.JSONDecodeError:
-                return code, None
-        return code, None
+                return code, None, retry_after
+        return code, None, retry_after
     except Exception:
-        return 0, None
+        return 0, None, 0
 
 
 def _retry_get(path: str, skip_404: bool = True) -> dict | None:
     """GET with exponential backoff + 429 handling. Returns parsed JSON or None."""
     delay = RETRY_BASE
     for _ in range(MAX_RETRIES):
-        code, data = _get(path)
+        code, data, retry_after = _get(path)
         if code == 200:
             return data
         if code == 429:
-            time.sleep(RATE_LIMIT_SLEEP)
+            time.sleep(retry_after if retry_after > 0 else RATE_LIMIT_SLEEP)
             continue
+        if code == 401:
+            return None
         if skip_404 and code in (404, 400):
             return None
         if code == 0:               # network error
@@ -153,12 +167,14 @@ def _retry_get(path: str, skip_404: bool = True) -> dict | None:
 
 
 def fetch_bw_stats(username: str, interval: str = "total", mode: str = "ALL_MODES") -> dict | None:
-    path = f"/api/profile/{username}/leaderboard?type=bedwars&interval={interval}&mode={mode}"
+    safe_username = urllib.parse.quote(username, safe="")
+    path = f"/api/profile/{safe_username}/leaderboard?type=bedwars&interval={urllib.parse.quote(interval, safe='')}&mode={urllib.parse.quote(mode, safe='')}"
     return _retry_get(path)
 
 
 def fetch_profile(username: str) -> dict | None:
-    return _retry_get(f"/api/profile/{username}")
+    safe_username = urllib.parse.quote(username, safe="")
+    return _retry_get(f"/api/profile/{safe_username}")
 
 
 # ══════════════════════════════════════════════════════════════════════════════

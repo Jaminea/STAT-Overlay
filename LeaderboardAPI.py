@@ -5,11 +5,15 @@ import json
 
 import urllib.parse
 
+PIKA_API_KEY = ""  # Paste your PikaNetwork API key here.
+
+
 def fetch_player_stats(username):
     conn = http.client.HTTPSConnection("stats.pika-network.net")
     headers = {
         "Accept": "application/json",
-        "User-Agent": "Mozilla/5.0"
+        "User-Agent": "Mozilla/5.0",
+        "X-Api-Key": PIKA_API_KEY,
     }
     safe_username = urllib.parse.quote(username)
     endpoint = f"/api/profile/{safe_username}"

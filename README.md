@@ -39,11 +39,15 @@ If it does not find the right log, use the `...` button in the app to choose `la
 
 ## Using the app
 
-1. Start Minecraft and open PikaNetwork.
-2. Open Zoopy BW Overlay.
-3. Check that the log path is correct.
-4. Press **Start Monitoring**.
-5. Players detected in lobby chat or TAB output will be looked up.
+1. Link your Discord in-game with `/linkaccount`, then obtain an API key with `/apikey`.
+2. Paste the key into `PIKA_API_KEY = ""` in `main.py` (or the corresponding placeholder in the API helper scripts).
+3. Start Minecraft and open PikaNetwork.
+4. Open Zoopy BW Overlay.
+5. Check that the log path is correct.
+6. Press **Start Monitoring**.
+7. Players detected in lobby chat or TAB output will be looked up.
+
+PikaNetwork requires this key in the `X-Api-Key` header for every stats request. Keep it private and do not commit it to a public repository.
 
 You can also type a username into the **Add** field to fetch someone directly. Click a column header to sort the table, use the search box to filter players, and right-click a row for extra actions.
 

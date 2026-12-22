@@ -1,9 +1,12 @@
 import http.client
 import json
 
+PIKA_API_KEY = ""  # Paste your PikaNetwork API key here.
+
+
 def fetch_player_stats(username):
     conn = http.client.HTTPSConnection("stats.pika-network.net")
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "X-Api-Key": PIKA_API_KEY}
     endpoint = f"/api/profile/{username}"
     try:
         conn.request("GET", endpoint, headers=headers)
