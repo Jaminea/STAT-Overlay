@@ -1400,6 +1400,25 @@ class App:
         if not self._store:
             self._status("Nothing to export.")
             return
+
+        # Export only rows currently visible in the table, in the table's
+        # current filtered and sorted order.
+        rows = []
+        for iid in self.tree.get_children(""):
+            display_name = self.tree.set(iid, "username")
+            username = (
+                display_name.split(" [ ")[0]
+                if " [ " in display_name
+                else display_name
+            )
+            player = self._store.get(username)
+            if player is not None:
+                rows.append(player)
+
+        if not rows:
+            self._status("No visible rows to export.")
+            return
+
         path = filedialog.asksaveasfilename(
             defaultextension=".csv",
             filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
@@ -1407,10 +1426,8 @@ class App:
         )
         if not path:
             return
+
         try:
-            fields = list(COL_IDS[:-1]) + ["status"]   # drop the display "Status" id, use key
-            # actually just use the Player.as_dict keys
-            rows = sorted(self._store.values(), key=lambda p: p.fkdr, reverse=True)
             with open(path, "w", newline="", encoding="utf-8") as f:
                 w = csv.DictWriter(f, fieldnames=list(Player.__slots__))
                 w.writeheader()
@@ -1418,7 +1435,7 @@ class App:
                     w.writerow({k: getattr(p, k, "") for k in Player.__slots__})
             self._status(f"Exported {len(rows)} rows → {os.path.basename(path)}")
         except Exception as ex:
-            self._status(f"Export failed: {ex}")
+            self._status(f"Export failed: {ex}") 
 
     # ══════════════════════════════════════════════════════════════════════
     #  COUNTERS / STATUS
