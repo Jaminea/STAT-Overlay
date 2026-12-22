@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.pyd
+*.rar
+.venv/
+venv/
+build/
+dist/
+google_creds.json
+*credentials*.json
+.env
+.env.*
