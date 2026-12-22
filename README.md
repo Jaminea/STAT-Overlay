@@ -1,8 +1,8 @@
-# Zoopy BW Sniper
+# Zoopy BW Overlay
 
-Zoopy BW Sniper is a Windows desktop app for checking PikaNetwork BedWars stats while you play. It can read Minecraft's `latest.log`, pick out players from lobby chat, fetch their stats, and show everything in a sortable Tkinter table.
+Zoopy BW overlay is a Windows desktop app for checking PikaNetwork BedWars stats while you play. It can read Minecraft's `latest.log`, pick out players from lobby chat, fetch their stats, and show everything in a sortable Tkinter table.
 
-The main app uses the Python standard library, so there is no `pip install` step.
+The main app uses the Python standard library, so there is no runtime `pip install` step.
 
 ## What it does
 
@@ -40,7 +40,7 @@ If it does not find the right log, use the `...` button in the app to choose `la
 ## Using the app
 
 1. Start Minecraft and open PikaNetwork.
-2. Open Zoopy BW Sniper.
+2. Open Zoopy BW Overlay.
 3. Check that the log path is correct.
 4. Press **Start Monitoring**.
 5. Players detected in lobby chat or TAB output will be looked up.
@@ -84,7 +84,8 @@ python PlayerDataAPI.py
 The source is what you need to run or modify the app. If you want to make a local executable with PyInstaller:
 
 ```powershell
-pyinstaller --onefile --noconsole --name ZoopySniper main.py
+pip install -r requirements.txt
+pyinstaller --onefile --noconsole --name ZoopyOverlay main.py
 ```
 
 PyInstaller is not required for development or normal use.
