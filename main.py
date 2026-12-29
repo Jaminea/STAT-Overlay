@@ -61,7 +61,7 @@ TIERS = [
 #  CONSTANTS
 # ══════════════════════════════════════════════════════════════════════════════
 API_HOST         = "stats.pika-network.net"
-PIKA_API_KEY     = ""  # Paste your PikaNetwork API key here.
+PIKA_API_KEY     = "APIHERE"
 MAX_THREADS      = 10
 MAX_RETRIES      = 3
 RETRY_BASE       = 1.5   # seconds
@@ -104,10 +104,10 @@ _RE_WHO = re.compile(
 _RE_VALID = re.compile(r"^[A-Za-z0-9_]{3,16}$")
 
 # Command pattern: handles both formats:
-#   Lobby: [CHAT] <Rank> Jamez ??code?? › l!PlayerName
-#   Party: [CHAT] Party ? Rank Jamez: l!PlayerName
+#   Lobby: [CHAT] <Rank> UserEx1 ??code?? › l!PlayerName
+#   Party: [CHAT] Party ? Rank UserEx1: l!PlayerName
 _RE_COMMAND = re.compile(
-    r"\[CHAT\].*?Jamez.*?(?:›|:)\s*l!([A-Za-z0-9_]{3,16})\s*$"
+    r"\[CHAT\].*?UserEx1.*?(?:›|:)\s*l!([A-Za-z0-9_]{3,16})\s*$"
 )
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -694,7 +694,7 @@ class App:
 
     def _build(self):
         r = self.root
-        r.title("Zoopy BW Sniper |       made by Jamez with <3")
+        r.title("Zoopy BW Sniper |       made by UserEx1 with <3")
         r.geometry("1340x660")
         r.minsize(1000, 520)
         r.configure(bg=BG)

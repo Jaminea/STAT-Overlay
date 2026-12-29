@@ -1,124 +1,156 @@
 # Zoopy BW Overlay
 
-Zoopy BW overlay is a Windows desktop app for checking PikaNetwork BedWars stats while you play. It can read Minecraft's `latest.log`, pick out players from lobby chat, fetch their stats, and show everything in a sortable Tkinter table.
+Local desktop client for viewing PikaNetwork BedWars stats while playing Minecraft. The app monitors `latest.log`, looks up detected players, and displays profile data in a sortable table.
 
-The main app uses the Python standard library, so there is no runtime `pip install` step.
+## Features
 
-## What it does
+- Automatic player detection from supported lobby name-list and `/who` chat output
+- Manual username lookup
+- BedWars stats by interval and game mode
+- Search, sorting, player details, and CSV export
+- Persistent GOOD markers and nickname annotations
+- Optional chat shortcut that copies a compact stats summary
 
-- Watches a Minecraft `latest.log` and detects lobby player names
-- Lets you look up a username manually
-- Shows BedWars kills, deaths, KDR, final kills/deaths, FKDR, wins/losses, WLR, beds broken, and winstreak
-- Uses FKDR tier colors
-- Supports total, weekly, and monthly intervals plus BedWars mode filters
-- Remembers players marked as GOOD
-- Maps nicked names to real usernames
-- Exports the current table to CSV
-- Opens a player stats window or their PikaNetwork profile
-- Uses a small threaded worker pool and retries/rate-limit handling for API requests
+## Requirements
 
-This is an unofficial tool. It is not made by or affiliated with PikaNetwork.
+| Requirement | Details |
+| --- | --- |
+| Python | 3.10+ |
+| UI | Tkinter/Tcl-Tk |
+| API | Valid PikaNetwork API key |
+| Game | Minecraft Java Edition for log monitoring |
 
-## Run it
+The main app uses Python's standard library; no runtime packages are required.
 
-You need Windows and Python 3.10 or newer.
+## Quick start
 
-From a terminal in the project folder:
+Run from the repository directory:
 
 ```powershell
 python main.py
 ```
 
-The app should find the usual Windows Minecraft log location automatically:
+The app selects the usual Minecraft log path automatically:
 
-```text
-%APPDATA%\.minecraft\logs\latest.log
-```
+| OS | Default log |
+| --- | --- |
+| Windows | `%APPDATA%\.minecraft\logs\latest.log` |
+| macOS | `~/Library/Application Support/minecraft/logs/latest.log` |
+| Linux | `~/.minecraft/logs/latest.log` |
 
-If it does not find the right log, use the `...` button in the app to choose `latest.log`.
+Use the log-path field and browse button to select another file.
 
-## Using the app
+## API key
 
-1. Link your Discord in-game with `/linkaccount`, then obtain an API key with `/apikey`.
-2. Paste the key into `PIKA_API_KEY = ""` in `main.py`. The API helper scripts use this shared value.
-3. Start Minecraft and open PikaNetwork.
-4. Open Zoopy BW Overlay.
-5. Check that the log path is correct.
-6. Press **Start Monitoring**.
-7. Players detected in lobby chat or TAB output will be looked up.
+The API client sends the key in the `X-Api-Key` header. The current implementation reads it from `PIKA_API_KEY` in [main.py](main.py); environment-variable or separate config-file loading is not implemented.
 
-PikaNetwork requires this key in the `X-Api-Key` header for every stats request. Keep it private and do not commit it to a public repository.
+> Keep your key private. If a real key has been committed or shared, revoke it and issue a replacement. Removing it in a later commit does not erase it from Git history.
 
-You can also type a username into the **Add** field to fetch someone directly. Click a column header to sort the table, use the search box to filter players, and right-click a row for extra actions.
+## Runtime model
 
-## Main controls
+1. The log reader tails the selected file from its current end; earlier lines are not replayed.
+2. Recognized usernames are deduplicated and submitted for lookup.
+3. Worker threads request BedWars leaderboard data and profile metadata.
+4. Results pass through a thread-safe queue; Tk updates the table on its main thread.
 
-- **Start Monitoring / Stop Monitoring** — tails the selected log
-- **Clear** — removes the current player data
-- **Export CSV** — saves the table to a CSV file
-- **Log** — shows or lets you change the `latest.log` path
-- **Interval** — total, weekly, or monthly
-- **Mode** — ALL_MODES, SOLO, DOUBLES, TRIPLES, or QUADS
-- **Add** — manually fetch a username
-- **Search** — filters loaded rows
+| Implementation detail | Current behavior |
+| --- | --- |
+| Concurrent fetches | Capped at 10 workers |
+| UI polling | Up to 20 results every 80 ms |
+| HTTP timeout | 9 seconds |
+| Retries | Up to 3 attempts; network errors back off exponentially |
+| Rate limiting | HTTP 429 honors `Retry-After`, or waits 6 seconds |
+| Session deduplication | One lookup per username; **Re-fetch** and **Clear** reset deduplication |
 
-## Local data
+The log parser recognizes supported comma-separated name lists, `/who`-style `Players online` / `Online players` lines, and the configured `l!PlayerName` chat format. It does not parse arbitrary player mentions. If Minecraft replaces or rotates the log, stop and restart monitoring against the current file.
 
-`good_list.json` stores players marked as GOOD.
+## Controls
 
-`nicknames.json` stores nick-to-real-name mappings.
+| Control | Function |
+| --- | --- |
+| **Start / Stop Monitoring** | Start or stop tailing the selected log |
+| **Add / Fetch** | Look up a valid Minecraft username |
+| **Interval** | `total`, `weekly`, or `monthly` |
+| **Mode** | `ALL_MODES`, `SOLO`, `DOUBLES`, `TRIPLES`, or `QUADS` |
+| **Search** | Filter visible rows by username |
+| **Clear** | Remove session rows and reset deduplication |
+| **Export CSV** | Export visible rows in their current sort order |
 
-Both files are read and updated by the app. Keep valid JSON in them if you edit them manually.
+Click a column heading to sort. Double-click a row to open its detail view. Right-click for profile, copy, GOOD, re-fetch, and remove actions.
 
-## Other files
+Nickname mappings only change the displayed label; they do not resolve a nickname or change the account queried. Missing profile data is not proof that a player is nicked.
 
-- `main.py` — desktop app
-- `PlayerDataAPI.py` — interactive profile API tester
-- `LeaderboardAPI.py` — command-line API/leaderboard helper
-- `LICENSE` — MIT license
+The chat shortcut fetches or reuses stats and copies FKDR, WLR, maximum winstreak, and final kills to the clipboard.
 
-You can try the profile tester with:
+## Stats and rating
+
+The app displays kills, deaths, KDR, final kills/deaths, FKDR, wins/losses, WLR, beds destroyed, and highest winstreak. Ratios use a denominator of at least one.
+
+Table row categories use a composite score, not a direct FKDR threshold:
+
+| Component | Weight |
+| --- | ---: |
+| Capped FKDR | 35% |
+| Capped WLR | 25% |
+| Capped KDR | 15% |
+| Kills-per-final-kill efficiency | 10% |
+| Beds per match | 10% |
+| Match win rate | 5% |
+
+The score also applies a low-volume adjustment based on final-kill count. Detail-view accent colors use raw FKDR thresholds instead, so the two colors may differ.
+
+## Local data and exports
+
+| File | Contents |
+| --- | --- |
+| `good_list.json` | GOOD-marked usernames |
+| `nicknames.json` | Nick-to-real-name display annotations |
+
+Both files are read and written relative to the current working directory. Keep them valid JSON when editing manually.
+
+CSV export includes the `Player` model fields, including `found` and `error`; it exports visible rows only. Search-filtered-out players are excluded.
+
+## Repository
+
+| File | Purpose |
+| --- | --- |
+| [main.py](main.py) | Desktop app, API client, log parser, worker pool, and player model |
+| [PlayerDataAPI.py](PlayerDataAPI.py) | Terminal profile lookup utility |
+| [LeaderboardAPI.py](LeaderboardAPI.py) | Tkinter profile lookup utility with formatted and raw JSON views |
+| [LICENSE](LICENSE) | MIT license |
+
+The helper scripts import `PIKA_API_KEY` from `main.py` and use the same source-level key.
+
+## Build
+
+PyInstaller is optional:
 
 ```powershell
-python PlayerDataAPI.py
-```
-
-## Building the executable
-
-The source is what you need to run or modify the app. If you want to make a local executable with PyInstaller:
-
-```powershell
-pip install -r requirements.txt
+python -m pip install pyinstaller
 pyinstaller --onefile --noconsole --name ZoopyOverlay main.py
 ```
 
-PyInstaller is not required for development or normal use.
+The executable is written to `dist\`.
 
 ## Troubleshooting
 
-**The app cannot find my log**
-
-Use the `...` browse button and select Minecraft's `logs/latest.log` directly.
-
-**No players are detected**
-
-Make sure monitoring is running and the selected log belongs to the current Minecraft session. Chat output and PikaNetwork lobby formatting can also affect detection.
-
-**Stats are slow or fail to load**
-
-This may be caused by network issues, PikaNetwork endpoint problems, or API rate limits. The app retries requests, but repeated failures will depend on the API and network being available.
-
-**A console window opens**
-
-The app hides the console window on Windows when it can. Running `main.py` normally through Python may still show a console depending on how it is launched.
-
-## Use and contributing
-
-Follow PikaNetwork's rules and applicable API terms. Avoid sending excessive requests and do not use this for harassment or unfair targeting.
-
-Bug reports and pull requests are welcome. For changes, fork the repo, make a focused branch, test it locally, and open a pull request.
+| Symptom | Check |
+| --- | --- |
+| No players appear | Confirm monitoring is active and the selected log is current. Only supported chat formats are parsed; lines written before monitoring starts are skipped. |
+| No stats or an error | Check API key, network connectivity, endpoint availability, and rate limits. |
+| Wrong interval or mode | New selections affect future lookups only. Re-fetch the player or clear and collect again. |
+| Monitoring stops after reconnect | Stop and restart monitoring to reopen the current `latest.log`. |
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
+## Push the README to GitHub
+
+These commands stage only the README, leaving other modified files out of the commit:
+
+```powershell
+git add README.md
+git commit -m "docs: refine README"
+git push -u origin HEAD
+```
