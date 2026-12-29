@@ -144,13 +144,3 @@ The executable is written to `dist\`.
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Push the README to GitHub
-
-These commands stage only the README, leaving other modified files out of the commit:
-
-```powershell
-git add README.md
-git commit -m "docs: refine README"
-git push -u origin HEAD
-```
